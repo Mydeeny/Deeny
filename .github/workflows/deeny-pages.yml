@@ -1,0 +1,43 @@
+name: Deeny - Publication iPhone et partage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deeny-pages.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deeny-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Télécharger la version web
+        run: |
+          curl --fail --location --retry 3 'https://github.com/Mydeeny/Deeny/releases/download/v3.0/Deeny-web-v2.zip' --output Deeny-web-v2.zip
+          echo 'c5fb007d84d17ee00296230f2f890c01507aa0bf023013dff018f8133a8fd42f  Deeny-web-v2.zip' | sha256sum --check
+          mkdir site
+          unzip -q Deeny-web-v2.zip -d site
+          test -f site/index.html
+          test -f site/app/index.html
+          test -f site/app/sw.js
+          test -f site/app/ios-install.js
+          test -f site/app/ios-install.css
+      - name: Préparer le site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publier Deeny
+        id: deployment
+        uses: actions/deploy-pages@v4
